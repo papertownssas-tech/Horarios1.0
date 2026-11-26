@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b32">
+  <title>Control de horarios</title>
+  <style>
+    :root{color-scheme:light;--green:#173b32;--green2:#245849;--cream:#f6f5ef;--paper:#fff;--ink:#1f2925;--muted:#64716b;--line:#e1e6e1;--red:#a93232;--shadow:0 10px 28px #173b3210}
+    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1100px;margin:auto;padding:28px 20px 60px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}.eyebrow{margin:0 0 4px;color:var(--green2);font-size:.77rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase}h1{margin:0;color:var(--green);font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15}.sub{color:var(--muted);margin:8px 0 0}.btn{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px 14px;color:var(--ink);font-weight:700}.btn:hover{border-color:#9caca3}.btn.primary{background:var(--green);border-color:var(--green);color:white}.btn.danger{color:var(--red)}.notice{padding:12px 14px;border:1px solid #e8d8a8;background:#fff9e8;border-radius:12px;color:#625323;font-size:.9rem;margin:0 0 20px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card,.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.card{padding:18px;display:flex;align-items:center;justify-content:space-between;gap:14px}.name{font-size:1.16rem;font-weight:800;color:var(--green);margin:0}.status{font-size:.85rem;color:var(--muted);margin:4px 0 0}.status.active{color:#267146;font-weight:700}.clockbtn{min-width:120px}.section{margin-top:24px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.sectionhead h2{font-size:1.2rem;color:var(--green);margin:0}.panel{padding:18px}.filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}.field{display:grid;gap:5px}.field label{font-size:.83rem;color:var(--muted);font-weight:700}.field input{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink)}.filters .field input{min-width:155px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.metric{background:#f5f8f5;border:1px solid var(--line);border-radius:11px;padding:12px}.metric span{display:block;color:var(--muted);font-size:.8rem}.metric strong{display:block;color:var(--green);font-size:1.13rem;margin-top:3px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);font-size:.9rem}th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}td.num,th.num{text-align:right}.empty{text-align:center;color:var(--muted);padding:24px 10px}.settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.settings h3{margin:0 0 8px;color:var(--green)}.settings .field{margin:9px 0}.settings input{max-width:260px}.help{font-size:.82rem;color:var(--muted);margin:12px 0 0}.footer{font-size:.8rem;color:var(--muted);margin-top:20px}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}.settings{grid-template-columns:1fr}.top{align-items:flex-start}.top .btn{padding:8px 10px}.card{padding:15px}.clockbtn{min-width:105px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div><p class="eyebrow">Registro del equipo</p><h1>Control de horarios</h1><p class="sub">Marca entradas, salidas y revisa un resumen estimado de pago.</p></div>
+      <button class="btn" id="exportBtn" type="button">Exportar CSV</button>
+    </header>
+    <p class="notice"><strong>Importante:</strong> los datos se guardan solamente en este navegador y dispositivo. Configura las tarifas y las reglas de horas extra según la normativa de tu localidad. El cálculo es una estimación; no contempla descansos, recargos especiales ni reglas legales distintas.</p>
+
+    <section aria-labelledby="teamTitle">
+      <div class="sectionhead"><h2 id="teamTitle">Marcar horario</h2><span class="sub" id="nowLabel"></span></div>
+      <div class="grid" id="workers"></div>
+    </section>
+
+    <section class="section" aria-labelledby="payTitle">
+      <div class="sectionhead"><h2 id="payTitle">Resumen del período</h2></div>
+      <div class="panel">
+        <div class="filters">
+          <div class="field"><label for="fromDate">Desde</label><input id="fromDate" type="date"></div>
+          <div class="field"><label for="toDate">Hasta</label><input id="toDate" type="date"></div>
+          <button class="btn" id="refreshBtn" type="button">Actualizar</button>
+        </div>
+        <div class="summary" id="summary"></div>
+        <div class="tablewrap"><table><thead><tr><th>Trabajador</th><th class="num">Horas regulares</th><th class="num">Horas extra</th><th class="num">Pago estimado</th></tr></thead><tbody id="payRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="recordsTitle">
+      <div class="sectionhead"><h2 id="recordsTitle">Registros recientes</h2></div>
+      <div class="panel tablewrap"><table><thead><tr><th>Trabajador</th><th>Entrada</th><th>Salida</th><th class="num">Regular</th><th class="num">Extra</th><th class="num">Pago estimado</th></tr></thead><tbody id="records"></tbody></table></div>
+    </section>
+
+    <section class="section" aria-labelledby="settingsTitle">
+      <div class="sectionhead"><h2 id="settingsTitle">Configuración de pago</h2><button class="btn" id="saveSettings" type="button">Guardar configuración</button></div>
+      <div class="panel">
+        <div class="settings" id="settings"></div>
+        <p class="help">Ingresa las tarifas por hora en tu moneda local. Las horas extra se calculan por turno: horas del turno que excedan el límite indicado. Ajusta el límite y multiplicador a las reglas que correspondan; deja la tarifa en 0 si aún no la conoces.</p>
+      </div>
+    </section>
+    <p class="footer">Versión inicial sin cuentas ni sincronización entre dispositivos. Descarga el CSV periódicamente para conservar una copia.</p>
+  </main>
+<script>
+(() => {
+  'use strict';
+  const EMPLOYEES = ['Camila', 'Zarah', 'Harold', 'Nicolas'];
+  const STORE_KEY = 'horarios1.records.v1';
+  const SETTINGS_KEY = 'horarios1.settings.v1';
+  const defaults = { regularHours: 8, overtimeMultiplier: 1.5, rates: { Camila: 0, Zarah: 0, Harold: 0, Nicolas: 0 } };
+  const $ = id => document.getElementById(id);
+  const safeLoad = (key, fallback) => { try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; } catch { return fallback; } };
+  let records = safeLoad(STORE_KEY, []);
+  if (!Array.isArray(records)) records = [];
+  let settings = { ...defaults, ...safeLoad(SETTINGS_KEY, {}) };
+  settings.rates = { ...defaults.rates, ...(settings.rates || {}) };
+  const persist = () => localStorage.setItem(STORE_KEY, JSON.stringify(records));
+  const pad = n => String(n).padStart(2, '0');
+  const dateInput = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const formatDate = value => value ? new Date(value).toLocaleString('es', { dateStyle:'medium', timeStyle:'short' }) : '—';
+  const money = n => Number(n || 0).toLocaleString('es', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  const hours = n => `${Number(n || 0).toFixed(2)} h`;
+  const rateFor = name => Math.max(0, Number(settings.rates[name]) || 0);
+  const shiftParts = rec => {
+    const total = Math.max(0, (new Date(rec.endedAt) - new Date(rec.startedAt)) / 3600000);
+    const regular = Math.min(total, Math.max(0, Number(settings.regularHours) || 0));
+    return { total, regular, overtime: Math.max(0, total - regular) };
+  };
+  const shiftPay = (name, parts) => (parts.regular * rateFor(name)) + (parts.overtime * rateFor(name) * Math.max(0, Number(settings.overtimeMultiplier) || 0));
+  function renderWorkers() {
+    $('workers').innerHTML = EMPLOYEES.map(name => {
+      const open = records.find(r => r.employee === name && !r.endedAt);
+      return `<article class="card"><div><p class="name">${name}</p><p class="status ${open ? 'active' : ''}">${open ? `En turno desde ${formatDate(open.startedAt)}` : 'Fuera de turno'}</p></div><button class="btn ${open ? 'danger' : 'primary'} clockbtn" data-name="${name}" type="button">${open ? 'Marcar salida' : 'Marcar entrada'}</button></article>`;
+    }).join('');
+    $('workers').querySelectorAll('button').forEach(button => button.addEventListener('click', () => toggleClock(button.dataset.name)));
+  }
+  function toggleClock(name) {
+    const open = records.find(r => r.employee === name && !r.endedAt);
+    const now = new Date().toISOString();
+    if (open) {
+      if (!confirm(`¿Registrar la salida de ${name} ahora?`)) return;
+      if (new Date(now) <= new Date(open.startedAt)) { alert('La hora de salida debe ser posterior a la entrada.'); return; }
+      open.endedAt = now;
+    } else {
+      records.push({ id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, employee: name, startedAt: now, endedAt: null });
+    }
+    persist(); render();
+  }
+  function withinPeriod(rec, from, to) {
+    const date = dateInput(new Date(rec.startedAt));
+    return (!from || date >= from) && (!to || date <= to);
+  }
+  function renderPayroll() {
+    const from = $('fromDate').value, to = $('toDate').value;
+    const completed = records.filter(r => r.endedAt && withinPeriod(r, from, to));
+    const totals = Object.fromEntries(EMPLOYEES.map(name => [name, {regular:0,overtime:0,pay:0}]));
+    completed.forEach(rec => { const p = shiftParts(rec); totals[rec.employee].regular += p.regular; totals[rec.employee].overtime += p.overtime; totals[rec.employee].pay += shiftPay(rec.employee, p); });
+    const regular = Object.values(totals).reduce((sum, v) => sum + v.regular, 0);
+    const overtime = Object.values(totals).reduce((sum, v) => sum + v.overtime, 0);
+    const pay = Object.values(totals).reduce((sum, v) => sum + v.pay, 0);
+    $('summary').innerHTML = `<div class="metric"><span>Turnos cerrados</span><strong>${completed.length}</strong></div><div class="metric"><span>Horas regulares</span><strong>${hours(regular)}</strong></div><div class="metric"><span>Horas extra</span><strong>${hours(overtime)}</strong></div><div class="metric"><span>Pago estimado</span><strong>${money(pay)}</strong></div>`;
+    $('payRows').innerHTML = EMPLOYEES.map(name => `<tr><td>${name}</td><td class="num">${hours(totals[name].regular)}</td><td class="num">${hours(totals[name].overtime)}</td><td class="num">${money(totals[name].pay)}</td></tr>`).join('');
+  }
+  function renderRecords() {
+    const recent = [...records].sort((a,b) => new Date(b.startedAt) - new Date(a.startedAt)).slice(0, 100);
+    $('records').innerHTML = recent.length ? recent.map(rec => {
+      if (!rec.endedAt) return `<tr><td>${rec.employee}</td><td>${formatDate(rec.startedAt)}</td><td>En curso</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+      const p = shiftParts(rec);
+      return `<tr><td>${rec.employee}</td><td>${formatDate(rec.startedAt)}</td><td>${formatDate(rec.endedAt)}</td><td class="num">${hours(p.regular)}</td><td class="num">${hours(p.overtime)}</td><td class="num">${money(shiftPay(rec.employee,p))}</td></tr>`;
+    }).join('') : '<tr><td class="empty" colspan="6">Todavía no hay registros.</td></tr>';
+  }
+  function renderSettings() {
+    $('settings').innerHTML = `<div><h3>Reglas de turno</h3><div class="field"><label for="regularHours">Horas regulares por turno</label><input id="regularHours" type="number" min="0" max="24" step="0.25" value="${Number(settings.regularHours) || 0}"></div><div class="field"><label for="overtimeMultiplier">Multiplicador de hora extra</label><input id="overtimeMultiplier" type="number" min="0" max="5" step="0.05" value="${Number(settings.overtimeMultiplier) || 0}"></div></div><div><h3>Tarifa por hora</h3>${EMPLOYEES.slice(0,2).map(rateField).join('')}</div><div><h3>&nbsp;</h3>${EMPLOYEES.slice(2).map(rateField).join('')}</div>`;
+  }
+  function rateField(name) { return `<div class="field"><label for="rate-${name}">${name}</label><input id="rate-${name}" type="number" min="0" step="0.01" value="${rateFor(name)}"></div>`; }
+  function saveSettings() {
+    const regularHours = Number($('regularHours').value), multiplier = Number($('overtimeMultiplier').value);
+    if (!Number.isFinite(regularHours) || regularHours < 0 || regularHours > 24 || !Number.isFinite(multiplier) || multiplier < 0 || multiplier > 5) { alert('Revisa las horas regulares (0–24) y el multiplicador (0–5).'); return; }
+    const rates = {};
+    for (const name of EMPLOYEES) { const value = Number($(`rate-${name}`).value); if (!Number.isFinite(value) || value < 0) { alert(`Revisa la tarifa de ${name}.`); return; } rates[name] = value; }
+    settings = { regularHours, overtimeMultiplier: multiplier, rates };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); renderPayroll(); renderRecords(); alert('Configuración guardada en este dispositivo.');
+  }
+  function exportCsv() {
+    const rows = [['Trabajador','Entrada','Salida','Horas regulares','Horas extra','Pago estimado']];
+    [...records].sort((a,b) => new Date(a.startedAt)-new Date(b.startedAt)).forEach(rec => {
+      if (!rec.endedAt) return;
+      const p = shiftParts(rec);
+      rows.push([rec.employee, new Date(rec.startedAt).toLocaleString('es'), new Date(rec.endedAt).toLocaleString('es'), p.regular.toFixed(2), p.overtime.toFixed(2), shiftPay(rec.employee,p).toFixed(2)]);
+    });
+    const csv = '\ufeff' + rows.map(row => row.map(value => `"${String(value).replaceAll('"','""')}"`).join(';')).join('\r\n');
+    const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); link.download = `horarios-${dateInput(new Date())}.csv`; link.click(); URL.revokeObjectURL(link.href);
+  }
+  function render() { renderWorkers(); renderPayroll(); renderRecords(); }
+  const today = new Date(); $('fromDate').value = dateInput(new Date(today.getFullYear(),today.getMonth(),1)); $('toDate').value = dateInput(today);
+  $('nowLabel').textContent = today.toLocaleDateString('es', {weekday:'long', day:'numeric', month:'long'});
+  $('refreshBtn').addEventListener('click', renderPayroll); $('saveSettings').addEventListener('click', saveSettings); $('exportBtn').addEventListener('click', exportCsv);
+  renderSettings(); render();
+})();
+</script>
+</body>
+</html>
